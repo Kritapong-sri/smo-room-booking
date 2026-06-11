@@ -1,8 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-// ใส่ URL ของ Google Apps Script ที่ Deploy เป็น Web App
-const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxhCPRCDtyQ09LYieXDvSMR_lbE0iM5lGCIvdqaP4QB4d0l8ZlF9OWKpd4V0RKw2P3Vuw/exec';
+// Use /api/bookings instead of Google Sheets
 
 const DEPARTMENTS = [
   'นิสิตสัมพันธ์', 'เชียร์', 'วิชาการ', 'กีฬา',
@@ -12,11 +11,14 @@ const DEPARTMENTS = [
 ];
 
 const ROOMS = [
-  'Puffshi Room',
-  'Simo Room',
+  'PUFFSHI Room',
+  'SIMO Room',
   'ห้องกลาง',
-  'ห้องshifah',
+  'SEEFAH Room',
 ];
+
+import Link from 'next/link';
+import CalendarModal from './components/CalendarModal';
 
 export default function Home() {
   const [formData, setFormData] = useState({
@@ -32,6 +34,8 @@ export default function Home() {
 
   const [status, setStatus] = useState('idle'); // idle, submitting, success, error
   const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -41,15 +45,9 @@ export default function Home() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Check if webhook is set
-    if (!WEBHOOK_URL) {
-      setErrorMessage('ระบบยังไม่ได้เชื่อมต่อกับ Google Sheets (ยังไม่ได้ใส่ Webhook URL)');
-      setStatus('error');
-      return;
-    }
-
     setStatus('submitting');
     setErrorMessage('');
+    setSuccessMessage('');
 
     try {
       const payload = { ...formData };
@@ -57,16 +55,23 @@ export default function Home() {
         payload.department = payload.clubName || 'ชมรม';
       }
 
-      const response = await fetch(WEBHOOK_URL, {
+      const response = await fetch('/api/bookings', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
-        mode: 'no-cors' // Use no-cors for simple Google Apps Script integration from frontend
       });
 
-      // With no-cors, response is opaque, we just assume it succeeded if no network error
+      const result = await response.json();
+
+      if (!response.ok) {
+        setErrorMessage(result.message || 'เกิดข้อผิดพลาดในการจอง');
+        setStatus('error');
+        return;
+      }
+
+      setSuccessMessage(result.message);
       setStatus('success');
 
     } catch (error) {
@@ -88,165 +93,196 @@ export default function Home() {
       purpose: ''
     });
     setStatus('idle');
+    setSuccessMessage('');
   };
 
   return (
-    <div className="booking-container">
-      <div className="booking-card">
+    <>
+      <button
+        onClick={() => setIsCalendarOpen(true)}
+        className="btn btn-primary"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          zIndex: 100,
+          width: 'auto',
+          padding: '10px 20px',
+          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+        }}
+      >
+        🗓️ ดูตารางห้อง
+      </button>
 
-        {status === 'success' ? (
-          <div className="success-state">
-            <div className="success-icon">✓</div>
-            <h2 style={{ marginBottom: '8px' }}>จองห้องสำเร็จ!</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-              ข้อมูลการจองของคุณถูกส่งเข้าสู่ระบบแล้ว<br />รอการยืนยันจากทางสโมสร
-            </p>
-            <button className="btn btn-primary" onClick={resetForm}>
-              จองห้องเพิ่ม
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="booking-header">
-              <div className="booking-logo">📅</div>
-              <h1>จองห้องกิจกรรม</h1>
-              <p>ระบบจองห้อง</p>
+      <CalendarModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+      />
+
+      <div className="booking-container">
+        <div className="booking-card">
+
+          {status === 'success' ? (
+            <div className="success-state">
+              <div className="success-icon">✓</div>
+              <h2 style={{ marginBottom: '8px' }}>จองสำเร็จ!</h2>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
+                {successMessage}<br />ข้อมูลของคุณถูกส่งเข้าระบบเรียบร้อยแล้ว
+              </p>
+              <button className="btn btn-primary" onClick={resetForm}>
+                จองห้องเพิ่ม
+              </button>
             </div>
-
-            {status === 'error' && (
-              <div className="error-message">
-                {errorMessage}
+          ) : (
+            <>
+              <div className="booking-header">
+                <div
+                  className="booking-logo"
+                  onClick={() => setIsCalendarOpen(true)}
+                  style={{ cursor: 'pointer' }}
+                  title="คลิกเพื่อดูตารางห้องว่าง"
+                >
+                  📅
+                </div>
+                <h1>จองห้องกิจกรรม</h1>
+                <p>ระบบจองห้อง</p>
               </div>
-            )}
 
-            <form onSubmit={handleSubmit}>
-              <div className="form-grid">
-
-                <div className="input-group col-span-2">
-                  <label className="input-label">ชื่อผู้จอง (Booker Name)</label>
-                  <input
-                    type="text"
-                    name="bookerName"
-                    value={formData.bookerName}
-                    onChange={handleChange}
-                    className="input"
-                    placeholder="เช่น ไรเฟิล โอม"
-                    required
-                  />
+              {status === 'error' && (
+                <div className="error-message">
+                  {errorMessage}
                 </div>
+              )}
 
-                <div className="input-group">
-                  <label className="input-label">ฝ่ายสังกัด / ชมรม (Department/Club)</label>
-                  <select
-                    name="department"
-                    value={formData.department}
-                    onChange={handleChange}
-                    className="select"
-                    required
-                  >
-                    <option value="" disabled>-- เลือกฝ่ายหรือชมรม --</option>
-                    {DEPARTMENTS.map(dept => (
-                      <option key={dept} value={dept}>{dept}</option>
-                    ))}
-                  </select>
-                </div>
+              <form onSubmit={handleSubmit}>
+                <div className="form-grid">
 
-                {formData.department === 'ชมรม (โปรดระบุ)' && (
                   <div className="input-group col-span-2">
-                    <label className="input-label">ชื่อชมรม (Club Name)</label>
+                    <label className="input-label">ชื่อผู้จอง (Booker Name)</label>
                     <input
                       type="text"
-                      name="clubName"
-                      value={formData.clubName}
+                      name="bookerName"
+                      value={formData.bookerName}
                       onChange={handleChange}
                       className="input"
-                      placeholder="โปรดระบุชื่อชมรมของคุณ"
+                      placeholder="เช่น ไรเฟิล โอม"
                       required
                     />
                   </div>
-                )}
 
-                <div className="input-group">
-                  <label className="input-label">ห้องที่ต้องการจอง (Room)</label>
-                  <select
-                    name="room"
-                    value={formData.room}
-                    onChange={handleChange}
-                    className="select"
-                    required
-                  >
-                    <option value="" disabled>-- เลือกห้อง --</option>
-                    {ROOMS.map(room => (
-                      <option key={room} value={room}>{room}</option>
-                    ))}
-                  </select>
+                  <div className="input-group">
+                    <label className="input-label">ฝ่ายสังกัด / ชมรม (Department/Club)</label>
+                    <select
+                      name="department"
+                      value={formData.department}
+                      onChange={handleChange}
+                      className="select"
+                      required
+                    >
+                      <option value="" disabled>-- เลือกฝ่ายหรือชมรม --</option>
+                      {DEPARTMENTS.map(dept => (
+                        <option key={dept} value={dept}>{dept}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {formData.department === 'ชมรม (โปรดระบุ)' && (
+                    <div className="input-group col-span-2">
+                      <label className="input-label">ชื่อชมรม (Club Name)</label>
+                      <input
+                        type="text"
+                        name="clubName"
+                        value={formData.clubName}
+                        onChange={handleChange}
+                        className="input"
+                        placeholder="โปรดระบุชื่อชมรมของคุณ"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div className="input-group">
+                    <label className="input-label">ห้องที่ต้องการจอง (Room)</label>
+                    <select
+                      name="room"
+                      value={formData.room}
+                      onChange={handleChange}
+                      className="select"
+                      required
+                    >
+                      <option value="" disabled>-- เลือกห้อง --</option>
+                      {ROOMS.map(room => (
+                        <option key={room} value={room}>{room}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="input-group col-span-2">
+                    <label className="input-label">วันที่ใช้งาน (Date)</label>
+                    <input
+                      type="date"
+                      name="date"
+                      value={formData.date}
+                      onChange={handleChange}
+                      className="input"
+                      required
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">เวลาเริ่ม (Start Time)</label>
+                    <input
+                      type="time"
+                      name="startTime"
+                      value={formData.startTime}
+                      onChange={handleChange}
+                      className="input"
+                      required
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">เวลาสิ้นสุด (End Time)</label>
+                    <input
+                      type="time"
+                      name="endTime"
+                      value={formData.endTime}
+                      onChange={handleChange}
+                      className="input"
+                      required
+                    />
+                  </div>
+
+                  <div className="input-group col-span-2">
+                    <label className="input-label">วัตถุประสงค์ (Purpose)</label>
+                    <textarea
+                      name="purpose"
+                      value={formData.purpose}
+                      onChange={handleChange}
+                      className="textarea"
+                      placeholder="เช่น ประชุมฝ่าย, ซ้อมเต้น..."
+                      required
+                    />
+                  </div>
+
                 </div>
 
-                <div className="input-group col-span-2">
-                  <label className="input-label">วันที่ใช้งาน (Date)</label>
-                  <input
-                    type="date"
-                    name="date"
-                    value={formData.date}
-                    onChange={handleChange}
-                    className="input"
-                    required
-                  />
-                </div>
-
-                <div className="input-group">
-                  <label className="input-label">เวลาเริ่ม (Start Time)</label>
-                  <input
-                    type="time"
-                    name="startTime"
-                    value={formData.startTime}
-                    onChange={handleChange}
-                    className="input"
-                    required
-                  />
-                </div>
-
-                <div className="input-group">
-                  <label className="input-label">เวลาสิ้นสุด (End Time)</label>
-                  <input
-                    type="time"
-                    name="endTime"
-                    value={formData.endTime}
-                    onChange={handleChange}
-                    className="input"
-                    required
-                  />
-                </div>
-
-                <div className="input-group col-span-2">
-                  <label className="input-label">วัตถุประสงค์ (Purpose)</label>
-                  <textarea
-                    name="purpose"
-                    value={formData.purpose}
-                    onChange={handleChange}
-                    className="textarea"
-                    placeholder="เช่น ประชุมฝ่าย, ซ้อมเต้น..."
-                    required
-                  />
-                </div>
-
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={status === 'submitting'}
-              >
-                {status === 'submitting' ? (
-                  <><div className="spinner"></div> กำลังส่งข้อมูล...</>
-                ) : (
-                  'ส่งข้อมูลการจอง'
-                )}
-              </button>
-            </form>
-          </>
-        )}
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={status === 'submitting'}
+                >
+                  {status === 'submitting' ? (
+                    <><div className="spinner"></div> กำลังส่งข้อมูล...</>
+                  ) : (
+                    'ส่งข้อมูลการจอง'
+                  )}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
