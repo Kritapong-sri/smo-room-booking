@@ -12,7 +12,6 @@ const DEPARTMENTS = [
 
 const ROOMS = [
   'PUFFSHI Room',
-  'SIMO Room',
   'ห้องกลาง',
   'SEEFAH Room',
 ];
@@ -146,6 +145,24 @@ export default function Home() {
                 </div>
                 <h1>จองห้องกิจกรรม</h1>
                 <p>ระบบจองห้อง</p>
+              </div>
+
+              <div style={{
+                background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
+                border: '1px solid #93C5FD',
+                borderRadius: '12px',
+                padding: '12px 16px',
+                marginBottom: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                fontSize: '13px',
+                color: '#1E40AF',
+              }}>
+                <span style={{ fontSize: '18px' }}>🔒</span>
+                <span>
+                  <strong>ห้อง SIMO</strong> สำหรับสมาชิกสโมเท่านั้น — จองผ่านระบบ SMO Club ERP
+                </span>
               </div>
 
               {status === 'error' && (

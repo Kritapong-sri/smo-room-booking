@@ -17,6 +17,14 @@ export async function POST(req) {
     const data = await req.json();
     const { room, date, startTime, endTime } = data;
 
+    // ห้อง SIMO จองได้เฉพาะผ่าน SMO Club ERP เท่านั้น
+    if (room === 'SIMO Room') {
+      return NextResponse.json(
+        { message: 'ห้อง SIMO สำหรับสมาชิกสโมเท่านั้น กรุณาจองผ่านระบบ SMO Club ERP' },
+        { status: 403 }
+      );
+    }
+
     // Check for overlapping bookings
     // We check bookings that are APPROVED or PENDING
     const overlappingBookings = await prisma.booking.findMany({
