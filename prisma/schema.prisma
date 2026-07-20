@@ -22,7 +22,8 @@ model Booking {
   startTime   String   // "HH:MM"
   endTime     String   // "HH:MM"
   purpose     String
-  status      String   @default("APPROVED") // PENDING, APPROVED, REJECTED
-  createdAt   DateTime @default(now())
+  status        String   @default("APPROVED") // PENDING, APPROVED, REJECTED
+  approvalToken String?  @unique
+  createdAt     DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

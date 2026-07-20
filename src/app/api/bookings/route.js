@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { sendVPApprovalEmail } from '@/lib/email';
+import crypto from 'crypto';
 
 // Helper function to calculate duration in hours between two HH:MM strings
 function getDurationInHours(start, end) {
@@ -52,10 +54,12 @@ export async function POST(req) {
     const duration = getDurationInHours(startTime, endTime);
     let status = 'APPROVED';
     let requiresVPApproval = false;
+    let approvalToken = null;
 
     if (duration >= 3) {
       status = 'PENDING';
       requiresVPApproval = true;
+      approvalToken = crypto.randomUUID();
     }
 
     // Save to database
@@ -70,8 +74,18 @@ export async function POST(req) {
         endTime: data.endTime,
         purpose: data.purpose,
         status: status,
+        approvalToken: approvalToken,
       }
     });
+
+    // Send VP email notification if duration >= 3 hours
+    if (requiresVPApproval && approvalToken) {
+      try {
+        await sendVPApprovalEmail(newBooking, approvalToken);
+      } catch (emailErr) {
+        console.error('Failed to trigger VP email:', emailErr);
+      }
+    }
 
     // Also send data to Google Sheets
     try {
