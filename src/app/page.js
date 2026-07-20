@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import CalendarModal from './components/CalendarModal';
 
 const DEPARTMENTS = [
@@ -15,36 +15,7 @@ const ROOMS = [
   'SEEFAH Room',
 ];
 
-// Generate time slots every 30 mins from 06:00 to 21:00
-const TIME_SLOTS = [];
-for (let h = 6; h <= 21; h++) {
-  const hourStr = String(h).padStart(2, '0');
-  TIME_SLOTS.push(`${hourStr}:00`);
-  if (h < 21) {
-    TIME_SLOTS.push(`${hourStr}:30`);
-  }
-}
-
-// Thai date formatter helper
-function formatThaiDateStr(dateStr) {
-  if (!dateStr) return '';
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const d = new Date(year, month - 1, day);
-  if (isNaN(d.getTime())) return dateStr;
-
-  const thaiMonths = [
-    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
-  ];
-  const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-
-  const dayOfWeek = thaiDays[d.getDay()];
-  const thaiYear = year + 543;
-
-  return `วัน${dayOfWeek}ที่ ${day} ${thaiMonths[month - 1]} ${thaiYear}`;
-}
-
-// Helper to get date string offset by N days
+// Helper to get date string offset by N days (YYYY-MM-DD)
 function getDateOffsetStr(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -56,9 +27,6 @@ function getDateOffsetStr(offsetDays = 0) {
 
 export default function Home() {
   const todayStr = useMemo(() => getDateOffsetStr(0), []);
-
-  const startDateInputRef = useRef(null);
-  const endDateInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     bookerName: '',
@@ -94,26 +62,6 @@ export default function Home() {
     setIsCrossDay(checked);
     if (!checked) {
       setFormData(prev => ({ ...prev, endDate: prev.date }));
-    }
-  };
-
-  const openStartDatePicker = () => {
-    if (startDateInputRef.current) {
-      if (typeof startDateInputRef.current.showPicker === 'function') {
-        startDateInputRef.current.showPicker();
-      } else {
-        startDateInputRef.current.focus();
-      }
-    }
-  };
-
-  const openEndDatePicker = () => {
-    if (endDateInputRef.current) {
-      if (typeof endDateInputRef.current.showPicker === 'function') {
-        endDateInputRef.current.showPicker();
-      } else {
-        endDateInputRef.current.focus();
-      }
     }
   };
 
@@ -389,16 +337,16 @@ export default function Home() {
                     </select>
                   </div>
 
-                  {/* Refined Date & Time Selection Area */}
-                  <div className="col-span-2" style={{
+                  {/* Standard Date & Time Form Section */}
+                  <div className="form-grid col-span-2" style={{
                     background: '#F8FAFC',
                     border: '1px solid #E2E8F0',
                     borderRadius: '16px',
                     padding: '18px',
-                    margin: '8px 0 16px 0'
+                    margin: '8px 0 16px 0',
+                    gap: '12px'
                   }}>
-                    {/* Section Header */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                    <div className="col-span-2" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={{ fontSize: '15px', fontWeight: '700', color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         📅 วันและเวลาที่ต้องการใช้งาน
                       </span>
@@ -413,108 +361,61 @@ export default function Home() {
                       </label>
                     </div>
 
-                    {/* Start Date Custom Trigger Card */}
-                    <div className="input-group" style={{ marginBottom: '16px' }}>
+                    <div className="input-group">
                       <label className="input-label">วันเริ่มต้น (Start Date)</label>
-                      <div className="custom-date-card" onClick={openStartDatePicker}>
-                        <div className="date-info">
-                          <div className="calendar-icon-btn">📅</div>
-                          <div>
-                            <div className="date-text-formatted">{formatThaiDateStr(formData.date)}</div>
-                            <div className="date-text-sub">แตะที่นี่เพื่อเลือกวันที่ในปฏิทิน</div>
-                          </div>
-                        </div>
-                        <span style={{ fontSize: '13px', color: '#2563EB', fontWeight: '600' }}>เลือก ➔</span>
-                      </div>
                       <input
-                        ref={startDateInputRef}
                         type="date"
                         name="date"
                         min={todayStr}
                         value={formData.date}
                         onChange={handleChange}
-                        style={{ position: 'absolute', opacity: 0, height: 0, width: 0, pointerEvents: 'none' }}
+                        className="input"
                         required
                       />
                     </div>
 
-                    {/* End Date Custom Trigger Card (If Cross-Day enabled) */}
+                    <div className="input-group">
+                      <label className="input-label">เวลาเริ่ม (Start Time)</label>
+                      <input
+                        type="time"
+                        name="startTime"
+                        value={formData.startTime}
+                        onChange={handleChange}
+                        className="input"
+                        required
+                      />
+                    </div>
+
                     {isCrossDay && (
-                      <div className="input-group" style={{ marginBottom: '16px' }}>
+                      <div className="input-group">
                         <label className="input-label">วันสิ้นสุด (End Date)</label>
-                        <div className="custom-date-card" onClick={openEndDatePicker}>
-                          <div className="date-info">
-                            <div className="calendar-icon-btn">📅</div>
-                            <div>
-                              <div className="date-text-formatted">{formatThaiDateStr(formData.endDate)}</div>
-                              <div className="date-text-sub">แตะที่นี่เพื่อเลือกวันสิ้นสุดการจอง</div>
-                            </div>
-                          </div>
-                          <span style={{ fontSize: '13px', color: '#2563EB', fontWeight: '600' }}>เลือก ➔</span>
-                        </div>
                         <input
-                          ref={endDateInputRef}
                           type="date"
                           name="endDate"
                           min={formData.date || todayStr}
                           value={formData.endDate}
                           onChange={handleChange}
-                          style={{ position: 'absolute', opacity: 0, height: 0, width: 0, pointerEvents: 'none' }}
+                          className="input"
                           required={isCrossDay}
                         />
                       </div>
                     )}
 
-                    {/* Start Time Slot Chips Grid */}
-                    <div className="time-chips-container">
-                      <div className="time-chips-label">
-                        <span>⏰ เวลาเริ่มต้น (Start Time)</span>
-                        <strong style={{ color: '#2563EB', fontSize: '14px' }}>{formData.startTime} น.</strong>
-                      </div>
-                      <div className="time-chips-grid">
-                        {TIME_SLOTS.map(timeStr => (
-                          <div
-                            key={`start-${timeStr}`}
-                            className={`time-chip ${formData.startTime === timeStr ? 'active' : ''}`}
-                            onClick={() => setFormData(prev => ({ ...prev, startTime: timeStr }))}
-                          >
-                            {timeStr}
-                          </div>
-                        ))}
-                      </div>
+                    <div className={`input-group ${!isCrossDay ? '' : ''}`}>
+                      <label className="input-label">เวลาสิ้นสุด (End Time)</label>
+                      <input
+                        type="time"
+                        name="endTime"
+                        value={formData.endTime}
+                        onChange={handleChange}
+                        className="input"
+                        required
+                      />
                     </div>
 
-                    {/* End Time Slot Chips Grid */}
-                    <div className="time-chips-container">
-                      <div className="time-chips-label">
-                        <span>🏁 เวลาสิ้นสุด (End Time)</span>
-                        <strong style={{ color: '#2563EB', fontSize: '14px' }}>{formData.endTime} น.</strong>
-                      </div>
-                      <div className="time-chips-grid">
-                        {TIME_SLOTS.map(timeStr => {
-                          const isSameDay = !isCrossDay || formData.date === formData.endDate;
-                          const isDisabled = isSameDay && timeStr <= formData.startTime;
-                          return (
-                            <div
-                              key={`end-${timeStr}`}
-                              className={`time-chip ${formData.endTime === timeStr ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`}
-                              onClick={() => {
-                                if (!isDisabled) {
-                                  setFormData(prev => ({ ...prev, endTime: timeStr }));
-                                }
-                              }}
-                            >
-                              {timeStr}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Validation Error Hint */}
+                    {/* Real-time Validation Error */}
                     {!validationInfo.isValid && validationInfo.error && (
-                      <div style={{
-                        marginTop: '14px',
+                      <div className="col-span-2" style={{
                         padding: '10px 14px',
                         background: '#FEF2F2',
                         border: '1px solid #FECACA',
@@ -527,34 +428,25 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* Visual Timeline & Duration Summary Card */}
+                    {/* Real-time Duration Badge */}
                     {validationInfo.isValid && validationInfo.durationHours > 0 && (
-                      <div className="timeline-card">
-                        <div className="timeline-flow">
-                          <div className="timeline-node">
-                            <span className="node-time">{formData.startTime} น.</span>
-                            <span className="node-date">{formData.date}</span>
-                          </div>
-                          <div className="timeline-line">
-                            <span className="duration-pill">⏱️ {validationInfo.durationHours} ชม.</span>
-                            <div className="line-bar"></div>
-                          </div>
-                          <div className="timeline-node" style={{ textAlign: 'right' }}>
-                            <span className="node-time">{formData.endTime} น.</span>
-                            <span className="node-date">{formData.endDate || formData.date}</span>
-                          </div>
+                      <div className="col-span-2" style={{
+                        padding: '12px 16px',
+                        background: validationInfo.durationHours >= 3 ? '#FEF3C7' : '#F0FDF4',
+                        border: `1px solid ${validationInfo.durationHours >= 3 ? '#FDE68A' : '#BBF7D0'}`,
+                        borderRadius: '10px',
+                        color: validationInfo.durationHours >= 3 ? '#92400E' : '#166534',
+                        fontSize: '13px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>⏱️ <strong>ระยะเวลาจอง: {validationInfo.durationHours} ชั่วโมง</strong></span>
+                          <span style={{ fontSize: '12px' }}>({formData.startTime} - {formData.endTime} น.)</span>
                         </div>
-
                         {validationInfo.durationHours >= 3 && (
-                          <div style={{
-                            marginTop: '10px',
-                            paddingTop: '8px',
-                            borderTop: '1px rgba(255,255,255,0.2) dashed',
-                            fontSize: '12px',
-                            textAlign: 'center',
-                            opacity: 0.95,
-                            fontWeight: 500
-                          }}>
+                          <div style={{ fontSize: '12px', fontWeight: '500', marginTop: '2px' }}>
                             🛡️ รายการนี้จองตั้งแต่ 3 ชม. ขึ้นไป ระบบจะส่ง Gmail ขออนุมัติจากอุปนายกให้อัตโนมัติ
                           </div>
                         )}
