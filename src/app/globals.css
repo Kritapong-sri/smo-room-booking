@@ -362,80 +362,106 @@ h1, h2, h3 {
   box-shadow: none;
 }
 
-/* ── Visual Date & Time Picker UI ── */
-.quick-date-container {
+/* ── Visual Date & Time Picker UI (Refined) ── */
+
+/* Custom Date Trigger Card */
+.custom-date-card {
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-
-.quick-date-chip {
-  padding: 8px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  border: 1px solid var(--border-primary);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 
-.quick-date-chip:hover {
-  background: var(--blue-50);
-  border-color: var(--blue-300);
-  color: var(--blue-700);
+.custom-date-card:hover {
+  border-color: #2563eb;
+  background: #f8fafc;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+  transform: translateY(-1px);
 }
 
-.quick-date-chip.active {
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
-  color: white;
-  border-color: transparent;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+.custom-date-card .date-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.custom-date-card .calendar-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: all 0.2s;
+}
+
+.custom-date-card:hover .calendar-icon-btn {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.custom-date-card .date-text-formatted {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.custom-date-card .date-text-sub {
+  font-size: 12px;
+  color: #64748b;
 }
 
 /* Time Slot Chips Grid */
 .time-chips-container {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .time-chips-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-tertiary);
-  margin-bottom: 6px;
+  color: #334155;
+  margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
 }
 
 .time-chips-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 6px;
-  max-height: 140px;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+  max-height: 160px;
   overflow-y: auto;
-  padding: 4px;
-  border-radius: 8px;
+  padding: 8px;
+  border-radius: 12px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
 }
 
 /* Custom scrollbar for time grid */
 .time-chips-grid::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 .time-chips-grid::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .time-chip {
-  padding: 6px 0;
+  padding: 8px 0;
   text-align: center;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 600;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
@@ -446,20 +472,22 @@ h1, h2, h3 {
 }
 
 .time-chip:hover:not(.disabled) {
-  background: var(--blue-50);
-  border-color: var(--blue-400);
-  color: var(--blue-700);
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
 .time-chip.active {
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
   color: #ffffff;
-  border-color: #1d4ed8;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  border-color: transparent;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+  transform: scale(1.02);
 }
 
 .time-chip.disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
   background: #f1f5f9;
   border-color: #e2e8f0;
@@ -471,10 +499,10 @@ h1, h2, h3 {
 .timeline-card {
   background: linear-gradient(135deg, #1e3a8a, #2563eb);
   color: #ffffff;
-  border-radius: 12px;
-  padding: 14px 18px;
-  margin-top: 14px;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-top: 16px;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
 }
 
 .timeline-flow {
@@ -490,7 +518,7 @@ h1, h2, h3 {
 }
 
 .timeline-node .node-time {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -505,13 +533,13 @@ h1, h2, h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .timeline-line .line-bar {
   width: 100%;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.4);
+  height: 4px;
+  background: rgba(255, 255, 255, 0.35);
   border-radius: 2px;
   position: relative;
 }
@@ -519,11 +547,12 @@ h1, h2, h3 {
 .timeline-line .duration-pill {
   background: rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(4px);
-  padding: 2px 10px;
+  padding: 3px 12px;
   border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
+
 
 
