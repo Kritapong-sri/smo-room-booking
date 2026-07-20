@@ -1,6 +1,5 @@
 'use client';
 import { useState, useMemo } from 'react';
-import Link from 'next/link';
 import CalendarModal from './components/CalendarModal';
 
 const DEPARTMENTS = [
@@ -16,25 +15,59 @@ const ROOMS = [
   'SEEFAH Room',
 ];
 
+// Generate time slots every 30 mins from 06:00 to 21:00
+const TIME_SLOTS = [];
+for (let h = 6; h <= 21; h++) {
+  const hourStr = String(h).padStart(2, '0');
+  TIME_SLOTS.push(`${hourStr}:00`);
+  if (h < 21) {
+    TIME_SLOTS.push(`${hourStr}:30`);
+  }
+}
+
+// Thai date formatter helper
+function formatThaiDateStr(dateStr) {
+  if (!dateStr) return '';
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  if (isNaN(d.getTime())) return dateStr;
+
+  const thaiMonths = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+  ];
+  const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+
+  const dayOfWeek = thaiDays[d.getDay()];
+  const thaiYear = year + 543;
+
+  return `วัน${dayOfWeek}ที่ ${day} ${thaiMonths[month - 1]} ${thaiYear}`;
+}
+
+// Helper to get date string offset by N days
+function getDateOffsetStr(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function Home() {
-  // Get today's date in YYYY-MM-DD format for min date attribute
-  const todayStr = useMemo(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }, []);
+  const todayStr = useMemo(() => getDateOffsetStr(0), []);
+  const tomorrowStr = useMemo(() => getDateOffsetStr(1), []);
+  const in2DaysStr = useMemo(() => getDateOffsetStr(2), []);
 
   const [formData, setFormData] = useState({
     bookerName: '',
     department: '',
     clubName: '',
     room: '',
-    date: '',
-    endDate: '',
-    startTime: '',
-    endTime: '',
+    date: todayStr,
+    endDate: todayStr,
+    startTime: '09:00',
+    endTime: '12:00',
     purpose: ''
   });
 
@@ -48,12 +81,19 @@ export default function Home() {
     const { name, value } = e.target;
     setFormData(prev => {
       const updated = { ...prev, [name]: value };
-      // If start date changes and cross-day is not enabled or endDate is before date, auto-sync endDate
       if (name === 'date' && (!isCrossDay || !updated.endDate || updated.endDate < value)) {
         updated.endDate = value;
       }
       return updated;
     });
+  };
+
+  const handleQuickDateSelect = (selectedDateStr) => {
+    setFormData(prev => ({
+      ...prev,
+      date: selectedDateStr,
+      endDate: isCrossDay ? (prev.endDate < selectedDateStr ? selectedDateStr : prev.endDate) : selectedDateStr
+    }));
   };
 
   const handleCrossDayToggle = (e) => {
@@ -104,7 +144,7 @@ export default function Home() {
       const day = dateTimeObj.getDay();
       const mins = dateTimeObj.getHours() * 60 + dateTimeObj.getMinutes();
       const openMins = 6 * 60; // 06:00
-      const closeMins = (day === 0 || day === 6) ? 20 * 60 : 21 * 60; // 20:00 or 21:00
+      const closeMins = (day === 0 || day === 6) ? 20 * 60 : 21 * 60;
       return mins >= openMins && mins <= closeMins;
     };
 
@@ -181,10 +221,10 @@ export default function Home() {
       department: '',
       clubName: '',
       room: '',
-      date: '',
-      endDate: '',
-      startTime: '',
-      endTime: '',
+      date: todayStr,
+      endDate: todayStr,
+      startTime: '09:00',
+      endTime: '12:00',
       purpose: ''
     });
     setIsCrossDay(false);
@@ -336,125 +376,193 @@ export default function Home() {
                     </select>
                   </div>
 
-                  {/* Date & Time Selection Section with Cross-day support */}
+                  {/* Modern Date & Time Picker UI Section */}
                   <div className="col-span-2" style={{
                     background: '#F8FAFC',
                     border: '1px solid #E2E8F0',
-                    borderRadius: '12px',
-                    padding: '16px',
+                    borderRadius: '16px',
+                    padding: '18px',
                     margin: '8px 0 16px 0'
                   }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: '600', color: '#1E293B' }}>
-                        📅 วันและเวลาที่ใช้งาน
+                    {/* Section Title & Cross-day Toggle */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                      <span style={{ fontSize: '15px', fontWeight: '700', color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        📅 วันและเวลาที่ต้องการใช้งาน
                       </span>
-                      <label style={{ fontSize: '13px', color: '#3B82F6', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500' }}>
+                      <label style={{ fontSize: '13px', color: '#2563EB', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600' }}>
                         <input
                           type="checkbox"
                           checked={isCrossDay}
                           onChange={handleCrossDayToggle}
-                          style={{ cursor: 'pointer', accentColor: '#2563EB' }}
+                          style={{ cursor: 'pointer', accentColor: '#2563EB', width: '16px', height: '16px' }}
                         />
                         จองข้ามวัน (Cross-day)
                       </label>
                     </div>
 
-                    <div className="form-grid" style={{ gap: '12px' }}>
-                      <div className="input-group">
+                    {/* Quick Date Presets */}
+                    <div className="input-group" style={{ marginBottom: '16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label className="input-label">วันเริ่มต้น (Start Date)</label>
+                        <span style={{ fontSize: '13px', fontWeight: '600', color: '#2563EB' }}>
+                          {formatThaiDateStr(formData.date)}
+                        </span>
+                      </div>
+
+                      {/* Quick Date Pills */}
+                      <div className="quick-date-container">
+                        <button
+                          type="button"
+                          className={`quick-date-chip ${formData.date === todayStr ? 'active' : ''}`}
+                          onClick={() => handleQuickDateSelect(todayStr)}
+                        >
+                          📌 วันนี้
+                        </button>
+                        <button
+                          type="button"
+                          className={`quick-date-chip ${formData.date === tomorrowStr ? 'active' : ''}`}
+                          onClick={() => handleQuickDateSelect(tomorrowStr)}
+                        >
+                          ☀️ พรุ่งนี้
+                        </button>
+                        <button
+                          type="button"
+                          className={`quick-date-chip ${formData.date === in2DaysStr ? 'active' : ''}`}
+                          onClick={() => handleQuickDateSelect(in2DaysStr)}
+                        >
+                          📅 +2 วัน
+                        </button>
+                      </div>
+
+                      {/* Custom Date Input Trigger */}
+                      <input
+                        type="date"
+                        name="date"
+                        min={todayStr}
+                        value={formData.date}
+                        onChange={handleChange}
+                        className="input"
+                        style={{ marginTop: '8px' }}
+                        required
+                      />
+                    </div>
+
+                    {isCrossDay && (
+                      <div className="input-group" style={{ marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <label className="input-label">วันสิ้นสุด (End Date)</label>
+                          <span style={{ fontSize: '13px', fontWeight: '600', color: '#2563EB' }}>
+                            {formatThaiDateStr(formData.endDate)}
+                          </span>
+                        </div>
                         <input
                           type="date"
-                          name="date"
-                          min={todayStr}
-                          value={formData.date}
+                          name="endDate"
+                          min={formData.date || todayStr}
+                          value={formData.endDate}
                           onChange={handleChange}
                           className="input"
-                          required
+                          required={isCrossDay}
                         />
                       </div>
+                    )}
 
-                      <div className="input-group">
-                        <label className="input-label">เวลาเริ่ม (Start Time)</label>
-                        <input
-                          type="time"
-                          name="startTime"
-                          value={formData.startTime}
-                          onChange={handleChange}
-                          className="input"
-                          required
-                        />
+                    {/* Start Time Slot Chips */}
+                    <div className="time-chips-container" style={{ marginBottom: '16px' }}>
+                      <div className="time-chips-label">
+                        <span>⏰ เลือกเวลาเริ่มต้น (Start Time)</span>
+                        <strong style={{ color: '#2563EB' }}>{formData.startTime} น.</strong>
                       </div>
+                      <div className="time-chips-grid">
+                        {TIME_SLOTS.map(timeStr => (
+                          <div
+                            key={`start-${timeStr}`}
+                            className={`time-chip ${formData.startTime === timeStr ? 'active' : ''}`}
+                            onClick={() => setFormData(prev => ({ ...prev, startTime: timeStr }))}
+                          >
+                            {timeStr}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
-                      {isCrossDay && (
-                        <div className="input-group">
-                          <label className="input-label">วันสิ้นสุด (End Date)</label>
-                          <input
-                            type="date"
-                            name="endDate"
-                            min={formData.date || todayStr}
-                            value={formData.endDate}
-                            onChange={handleChange}
-                            className="input"
-                            required={isCrossDay}
-                          />
-                        </div>
-                      )}
-
-                      <div className={`input-group ${!isCrossDay ? 'col-span-2' : ''}`}>
-                        <label className="input-label">เวลาสิ้นสุด (End Time)</label>
-                        <input
-                          type="time"
-                          name="endTime"
-                          value={formData.endTime}
-                          onChange={handleChange}
-                          className="input"
-                          required
-                        />
+                    {/* End Time Slot Chips */}
+                    <div className="time-chips-container">
+                      <div className="time-chips-label">
+                        <span>🏁 เลือกเวลาสิ้นสุด (End Time)</span>
+                        <strong style={{ color: '#2563EB' }}>{formData.endTime} น.</strong>
+                      </div>
+                      <div className="time-chips-grid">
+                        {TIME_SLOTS.map(timeStr => {
+                          const isSameDay = !isCrossDay || formData.date === formData.endDate;
+                          const isDisabled = isSameDay && timeStr <= formData.startTime;
+                          return (
+                            <div
+                              key={`end-${timeStr}`}
+                              className={`time-chip ${formData.endTime === timeStr ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`}
+                              onClick={() => {
+                                if (!isDisabled) {
+                                  setFormData(prev => ({ ...prev, endTime: timeStr }));
+                                }
+                              }}
+                            >
+                              {timeStr}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {/* Validation Error Hint */}
                     {!validationInfo.isValid && validationInfo.error && (
                       <div style={{
-                        marginTop: '10px',
-                        padding: '8px 12px',
+                        marginTop: '14px',
+                        padding: '10px 14px',
                         background: '#FEF2F2',
                         border: '1px solid #FECACA',
-                        borderRadius: '8px',
+                        borderRadius: '10px',
                         color: '#DC2626',
                         fontSize: '13px',
-                        fontWeight: '500'
+                        fontWeight: '600'
                       }}>
                         {validationInfo.error}
                       </div>
                     )}
 
-                    {/* Real-time Duration Badge */}
+                    {/* Visual Timeline & Duration Card */}
                     {validationInfo.isValid && validationInfo.durationHours > 0 && (
-                      <div style={{
-                        marginTop: '12px',
-                        padding: '10px 14px',
-                        background: validationInfo.durationHours >= 3 ? '#FEF3C7' : '#F0FDF4',
-                        border: `1px solid ${validationInfo.durationHours >= 3 ? '#FDE68A' : '#BBF7D0'}`,
-                        borderRadius: '8px',
-                        color: validationInfo.durationHours >= 3 ? '#92400E' : '#166534',
-                        fontSize: '13px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justify: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: '6px'
-                      }}>
-                        <div>
-                          ⏱️ <strong>ระยะเวลาจอง: {validationInfo.durationHours} ชั่วโมง</strong>
+                      <div className="timeline-card">
+                        <div className="timeline-flow">
+                          <div className="timeline-node">
+                            <span className="node-time">{formData.startTime} น.</span>
+                            <span className="node-date">{formData.date}</span>
+                          </div>
+                          <div className="timeline-line">
+                            <span className="duration-pill">⏱️ {validationInfo.durationHours} ชม.</span>
+                            <div className="line-bar"></div>
+                          </div>
+                          <div className="timeline-node" style={{ textAlign: 'right' }}>
+                            <span className="node-time">{formData.endTime} น.</span>
+                            <span className="node-date">{formData.endDate || formData.date}</span>
+                          </div>
                         </div>
+
                         {validationInfo.durationHours >= 3 && (
-                          <div style={{ fontSize: '12px', fontWeight: '500' }}>
-                            (จอง desde 3 ชม. ขึ้นไป ระบบจะส่งเมลขออนุมัติจากอุปนายกอัตโนมัติ)
+                          <div style={{
+                            marginTop: '10px',
+                            paddingTop: '8px',
+                            borderTop: '1px rgba(255,255,255,0.2) dashed',
+                            fontSize: '12px',
+                            textAlign: 'center',
+                            opacity: 0.95,
+                            fontWeight: 500
+                          }}>
+                            🛡️ รายการนี้จองตั้งแต่ 3 ชม. ขึ้นไป ระบบจะส่ง Gmail ขออนุมัติจากอุปนายกให้อัตโนมัติ
                           </div>
                         )}
                       </div>
                     )}
+
                   </div>
 
                   <div className="input-group col-span-2">

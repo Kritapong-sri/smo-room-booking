@@ -121,10 +121,13 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
     },
   });
 
+  // Support multiple recipient emails (e.g. "email1@gmail.com, email2@gmail.com")
+  const recipientList = vpEmail.split(',').map(e => e.trim()).filter(Boolean);
+
   try {
     const info = await transporter.sendMail({
       from: `"ระบบจองห้อง SMO" <${smtpUser}>`,
-      to: vpEmail,
+      to: recipientList.length > 1 ? recipientList : vpEmail,
       subject: `📌 คำขออนุมัติการจองห้อง ${booking.room} (${booking.date}) - จากคุณ ${booking.bookerName}`,
       html: htmlContent,
     });
