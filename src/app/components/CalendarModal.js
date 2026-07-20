@@ -37,11 +37,12 @@ export default function CalendarModal({ isOpen, onClose }) {
         if (data.bookings) {
           const formattedEvents = data.bookings.map(b => {
             const startStr = `${b.date}T${b.startTime}`;
-            const endStr = `${b.date}T${b.endTime}`;
+            const endStr = `${b.endDate || b.date}T${b.endTime}`;
+            const roomName = b.room === 'ห้องกลาง' ? 'ห้องประชุมใหญ่' : b.room;
             
             return {
               id: b.id,
-              title: `${b.room} (${b.status === 'PENDING' ? 'รอ' : 'อนุมัติ'})`,
+              title: `${roomName} (${b.status === 'PENDING' ? 'รออนุมัติ' : 'อนุมัติแล้ว'})`,
               start: new Date(startStr),
               end: new Date(endStr),
               resource: b,

@@ -18,7 +18,8 @@ model Booking {
   department  String
   clubName    String?
   room        String
-  date        String   // "YYYY-MM-DD"
+  date        String   // "YYYY-MM-DD" (Start date)
+  endDate     String?  // "YYYY-MM-DD" (End date for cross-day bookings)
   startTime   String   // "HH:MM"
   endTime     String   // "HH:MM"
   purpose     String

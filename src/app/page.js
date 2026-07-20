@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
-
-// Use /api/bookings instead of Google Sheets
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
+import CalendarModal from './components/CalendarModal';
 
 const DEPARTMENTS = [
   'นิสิตสัมพันธ์', 'เชียร์', 'วิชาการ', 'กีฬา',
@@ -12,25 +12,33 @@ const DEPARTMENTS = [
 
 const ROOMS = [
   'PUFFSHI Room',
-  'ห้องกลาง',
+  'ห้องประชุมใหญ่',
   'SEEFAH Room',
 ];
 
-import Link from 'next/link';
-import CalendarModal from './components/CalendarModal';
-
 export default function Home() {
+  // Get today's date in YYYY-MM-DD format for min date attribute
+  const todayStr = useMemo(() => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }, []);
+
   const [formData, setFormData] = useState({
     bookerName: '',
     department: '',
     clubName: '',
     room: '',
     date: '',
+    endDate: '',
     startTime: '',
     endTime: '',
     purpose: ''
   });
 
+  const [isCrossDay, setIsCrossDay] = useState(false);
   const [status, setStatus] = useState('idle'); // idle, submitting, success, error
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -38,11 +46,94 @@ export default function Home() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => {
+      const updated = { ...prev, [name]: value };
+      // If start date changes and cross-day is not enabled or endDate is before date, auto-sync endDate
+      if (name === 'date' && (!isCrossDay || !updated.endDate || updated.endDate < value)) {
+        updated.endDate = value;
+      }
+      return updated;
+    });
   };
+
+  const handleCrossDayToggle = (e) => {
+    const checked = e.target.checked;
+    setIsCrossDay(checked);
+    if (!checked) {
+      setFormData(prev => ({ ...prev, endDate: prev.date }));
+    }
+  };
+
+  // Real-time calculation of duration and live validation
+  const validationInfo = useMemo(() => {
+    const { date, endDate, startTime, endTime } = formData;
+    const effectiveEndDate = endDate || date;
+
+    if (!date || !startTime || !endTime) {
+      return { durationHours: 0, isValid: true, error: '' };
+    }
+
+    const startDateTime = new Date(`${date}T${startTime}:00`);
+    const endDateTime = new Date(`${effectiveEndDate}T${endTime}:00`);
+    const now = new Date();
+
+    if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+      return { durationHours: 0, isValid: false, error: 'รูปแบบวันเวลาไม่ถูกต้อง' };
+    }
+
+    // Past date/time check (5-minute buffer)
+    if (startDateTime.getTime() < now.getTime() - 5 * 60 * 1000) {
+      return {
+        durationHours: 0,
+        isValid: false,
+        error: '⚠️ ไม่สามารถจองเวลาย้อนหลังได้ กรุณาเลือกเวลาปัจจุบันหรืออนาคต'
+      };
+    }
+
+    // End time after start time check
+    if (endDateTime.getTime() <= startDateTime.getTime()) {
+      return {
+        durationHours: 0,
+        isValid: false,
+        error: '⚠️ เวลาสิ้นสุดต้องมาหลังเวลาเริ่มต้น'
+      };
+    }
+
+    // Operating hours check (Mon-Fri: 06:00-21:00, Sat-Sun: 06:00-20:00)
+    const isWithinHours = (dateTimeObj) => {
+      const day = dateTimeObj.getDay();
+      const mins = dateTimeObj.getHours() * 60 + dateTimeObj.getMinutes();
+      const openMins = 6 * 60; // 06:00
+      const closeMins = (day === 0 || day === 6) ? 20 * 60 : 21 * 60; // 20:00 or 21:00
+      return mins >= openMins && mins <= closeMins;
+    };
+
+    if (!isWithinHours(startDateTime) || !isWithinHours(endDateTime)) {
+      return {
+        durationHours: 0,
+        isValid: false,
+        error: '⚠️ อยู่นอกเวลาทำการ (จันทร์-ศุกร์ เปิด 06:00-21:00 น. | เสาร์-อาทิตย์ เปิด 06:00-20:00 น.)'
+      };
+    }
+
+    const durationMs = endDateTime.getTime() - startDateTime.getTime();
+    const durationHours = durationMs / (1000 * 60 * 60);
+
+    return {
+      durationHours: Number(durationHours.toFixed(1)),
+      isValid: true,
+      error: ''
+    };
+  }, [formData]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!validationInfo.isValid) {
+      setErrorMessage(validationInfo.error);
+      setStatus('error');
+      return;
+    }
 
     setStatus('submitting');
     setErrorMessage('');
@@ -50,6 +141,10 @@ export default function Home() {
 
     try {
       const payload = { ...formData };
+      if (!isCrossDay || !payload.endDate) {
+        payload.endDate = payload.date;
+      }
+
       if (payload.department === 'ชมรม (โปรดระบุ)') {
         payload.department = payload.clubName || 'ชมรม';
       }
@@ -87,10 +182,12 @@ export default function Home() {
       clubName: '',
       room: '',
       date: '',
+      endDate: '',
       startTime: '',
       endTime: '',
       purpose: ''
     });
+    setIsCrossDay(false);
     setStatus('idle');
     setSuccessMessage('');
   };
@@ -110,7 +207,7 @@ export default function Home() {
           boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
         }}
       >
-        🗓️ ดูตารางห้อง
+        🗓️ ดูตารางห้องว่าง
       </button>
 
       <CalendarModal
@@ -144,25 +241,30 @@ export default function Home() {
                   📅
                 </div>
                 <h1>จองห้องกิจกรรม</h1>
-                <p>ระบบจองห้อง</p>
+                <p>ระบบจองห้อง สโมสรนักศึกษา</p>
               </div>
 
+              {/* Operating Hours Info Card */}
               <div style={{
-                background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
-                border: '1px solid #93C5FD',
+                background: '#F0F9FF',
+                border: '1px solid #BAE6FD',
                 borderRadius: '12px',
                 padding: '12px 16px',
-                marginBottom: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
+                marginBottom: '20px',
                 fontSize: '13px',
-                color: '#1E40AF',
+                color: '#0369A1'
               }}>
-                <span style={{ fontSize: '18px' }}>🔒</span>
-                <span>
-                  <strong>ห้อง SIMO</strong> สำหรับสมาชิกสโมเท่านั้น — จองผ่านระบบ SMO Club ERP
-                </span>
+                <div style={{ fontWeight: '600', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  🕒 เวลาเปิดทำการห้องประชุม:
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                  <span>• วันจันทร์ - ศุกร์:</span>
+                  <strong>06:00 - 21:00 น.</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2px' }}>
+                  <span>• วันเสาร์ - อาทิตย์:</span>
+                  <strong>06:00 - 20:00 น.</strong>
+                </div>
               </div>
 
               {status === 'error' && (
@@ -234,40 +336,125 @@ export default function Home() {
                     </select>
                   </div>
 
-                  <div className="input-group col-span-2">
-                    <label className="input-label">วันที่ใช้งาน (Date)</label>
-                    <input
-                      type="date"
-                      name="date"
-                      value={formData.date}
-                      onChange={handleChange}
-                      className="input"
-                      required
-                    />
-                  </div>
+                  {/* Date & Time Selection Section with Cross-day support */}
+                  <div className="col-span-2" style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '16px',
+                    margin: '8px 0 16px 0'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: '600', color: '#1E293B' }}>
+                        📅 วันและเวลาที่ใช้งาน
+                      </span>
+                      <label style={{ fontSize: '13px', color: '#3B82F6', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500' }}>
+                        <input
+                          type="checkbox"
+                          checked={isCrossDay}
+                          onChange={handleCrossDayToggle}
+                          style={{ cursor: 'pointer', accentColor: '#2563EB' }}
+                        />
+                        จองข้ามวัน (Cross-day)
+                      </label>
+                    </div>
 
-                  <div className="input-group">
-                    <label className="input-label">เวลาเริ่ม (Start Time)</label>
-                    <input
-                      type="time"
-                      name="startTime"
-                      value={formData.startTime}
-                      onChange={handleChange}
-                      className="input"
-                      required
-                    />
-                  </div>
+                    <div className="form-grid" style={{ gap: '12px' }}>
+                      <div className="input-group">
+                        <label className="input-label">วันเริ่มต้น (Start Date)</label>
+                        <input
+                          type="date"
+                          name="date"
+                          min={todayStr}
+                          value={formData.date}
+                          onChange={handleChange}
+                          className="input"
+                          required
+                        />
+                      </div>
 
-                  <div className="input-group">
-                    <label className="input-label">เวลาสิ้นสุด (End Time)</label>
-                    <input
-                      type="time"
-                      name="endTime"
-                      value={formData.endTime}
-                      onChange={handleChange}
-                      className="input"
-                      required
-                    />
+                      <div className="input-group">
+                        <label className="input-label">เวลาเริ่ม (Start Time)</label>
+                        <input
+                          type="time"
+                          name="startTime"
+                          value={formData.startTime}
+                          onChange={handleChange}
+                          className="input"
+                          required
+                        />
+                      </div>
+
+                      {isCrossDay && (
+                        <div className="input-group">
+                          <label className="input-label">วันสิ้นสุด (End Date)</label>
+                          <input
+                            type="date"
+                            name="endDate"
+                            min={formData.date || todayStr}
+                            value={formData.endDate}
+                            onChange={handleChange}
+                            className="input"
+                            required={isCrossDay}
+                          />
+                        </div>
+                      )}
+
+                      <div className={`input-group ${!isCrossDay ? 'col-span-2' : ''}`}>
+                        <label className="input-label">เวลาสิ้นสุด (End Time)</label>
+                        <input
+                          type="time"
+                          name="endTime"
+                          value={formData.endTime}
+                          onChange={handleChange}
+                          className="input"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Validation Error Hint */}
+                    {!validationInfo.isValid && validationInfo.error && (
+                      <div style={{
+                        marginTop: '10px',
+                        padding: '8px 12px',
+                        background: '#FEF2F2',
+                        border: '1px solid #FECACA',
+                        borderRadius: '8px',
+                        color: '#DC2626',
+                        fontSize: '13px',
+                        fontWeight: '500'
+                      }}>
+                        {validationInfo.error}
+                      </div>
+                    )}
+
+                    {/* Real-time Duration Badge */}
+                    {validationInfo.isValid && validationInfo.durationHours > 0 && (
+                      <div style={{
+                        marginTop: '12px',
+                        padding: '10px 14px',
+                        background: validationInfo.durationHours >= 3 ? '#FEF3C7' : '#F0FDF4',
+                        border: `1px solid ${validationInfo.durationHours >= 3 ? '#FDE68A' : '#BBF7D0'}`,
+                        borderRadius: '8px',
+                        color: validationInfo.durationHours >= 3 ? '#92400E' : '#166534',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justify: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '6px'
+                      }}>
+                        <div>
+                          ⏱️ <strong>ระยะเวลาจอง: {validationInfo.durationHours} ชั่วโมง</strong>
+                        </div>
+                        {validationInfo.durationHours >= 3 && (
+                          <div style={{ fontSize: '12px', fontWeight: '500' }}>
+                            (จอง desde 3 ชม. ขึ้นไป ระบบจะส่งเมลขออนุมัติจากอุปนายกอัตโนมัติ)
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="input-group col-span-2">
@@ -277,7 +464,7 @@ export default function Home() {
                       value={formData.purpose}
                       onChange={handleChange}
                       className="textarea"
-                      placeholder="เช่น ประชุมฝ่าย, ซ้อมเต้น..."
+                      placeholder="เช่น ประชุมฝ่าย, ซ้อมกิจกรรม..."
                       required
                     />
                   </div>
@@ -287,7 +474,7 @@ export default function Home() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={status === 'submitting'}
+                  disabled={status === 'submitting' || !validationInfo.isValid}
                 >
                   {status === 'submitting' ? (
                     <><div className="spinner"></div> กำลังส่งข้อมูล...</>
