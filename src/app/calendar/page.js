@@ -9,6 +9,8 @@ import th from 'date-fns/locale/th';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import styles from './page.module.css';
 
+import BookingTicketModal from '@/app/components/BookingTicketModal';
+
 const locales = {
   'th': th,
 };
@@ -24,6 +26,7 @@ const localizer = dateFnsLocalizer({
 export default function CalendarPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   useEffect(() => {
     async function fetchBookings() {
@@ -36,10 +39,11 @@ export default function CalendarPage() {
             const startStr = `${b.date}T${b.startTime}`;
             const endStr = `${b.endDate || b.date}T${b.endTime}`;
             const roomName = b.room === 'ห้องกลาง' ? 'ห้องประชุมใหญ่' : b.room;
+            const booker = b.bookerName ? ` - ${b.bookerName}` : '';
             
             return {
               id: b.id,
-              title: `${roomName} (${b.status === 'PENDING' ? 'รออนุมัติ' : 'อนุมัติแล้ว'})`,
+              title: `${roomName}${booker} (${b.status === 'PENDING' ? 'รออนุมัติ' : 'อนุมัติแล้ว'})`,
               start: new Date(startStr),
               end: new Date(endStr),
               resource: b,
@@ -98,7 +102,8 @@ export default function CalendarPage() {
             events={events}
             startAccessor="start"
             endAccessor="end"
-            style={{ height: '70vh' }}
+            onSelectEvent={(event) => setSelectedBooking(event.resource)}
+            style={{ height: '70vh', cursor: 'pointer' }}
             culture="th"
             eventPropGetter={eventStyleGetter}
             messages={{
@@ -112,6 +117,13 @@ export default function CalendarPage() {
           />
         )}
       </div>
+
+      {selectedBooking && (
+        <BookingTicketModal
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+        />
+      )}
     </div>
   );
 }

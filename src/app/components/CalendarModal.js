@@ -6,6 +6,7 @@ import parse from 'date-fns/parse';
 import startOfWeek from 'date-fns/startOfWeek';
 import getDay from 'date-fns/getDay';
 import th from 'date-fns/locale/th';
+import BookingTicketModal from './BookingTicketModal';
 
 const locales = {
   'th': th,
@@ -22,6 +23,7 @@ const localizer = dateFnsLocalizer({
 export default function CalendarModal({ isOpen, onClose }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [currentView, setCurrentView] = useState('month');
@@ -39,10 +41,11 @@ export default function CalendarModal({ isOpen, onClose }) {
             const startStr = `${b.date}T${b.startTime}`;
             const endStr = `${b.endDate || b.date}T${b.endTime}`;
             const roomName = b.room === 'ห้องกลาง' ? 'ห้องประชุมใหญ่' : b.room;
+            const booker = b.bookerName ? ` - ${b.bookerName}` : '';
             
             return {
               id: b.id,
-              title: `${roomName} (${b.status === 'PENDING' ? 'รออนุมัติ' : 'อนุมัติแล้ว'})`,
+              title: `${roomName}${booker} (${b.status === 'PENDING' ? 'รออนุมัติ' : 'อนุมัติแล้ว'})`,
               start: new Date(startStr),
               end: new Date(endStr),
               resource: b,
@@ -105,7 +108,8 @@ export default function CalendarModal({ isOpen, onClose }) {
               onNavigate={(newDate) => setCurrentDate(newDate)}
               view={currentView}
               onView={(newView) => setCurrentView(newView)}
-              style={{ height: '100%' }}
+              onSelectEvent={(event) => setSelectedBooking(event.resource)}
+              style={{ height: '100%', cursor: 'pointer' }}
               culture="th"
               eventPropGetter={eventStyleGetter}
               messages={{
@@ -121,6 +125,13 @@ export default function CalendarModal({ isOpen, onClose }) {
           )}
         </div>
       </div>
+
+      {selectedBooking && (
+        <BookingTicketModal
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+        />
+      )}
     </div>
   );
 }

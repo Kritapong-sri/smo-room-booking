@@ -1,7 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
 import CalendarModal from './components/CalendarModal';
-import BookingSearchModal from './components/BookingSearchModal';
 import BookingTicketModal from './components/BookingTicketModal';
 
 const DEPARTMENTS = [
@@ -47,7 +46,6 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [createdBooking, setCreatedBooking] = useState(null);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
 
@@ -212,56 +210,25 @@ export default function Home() {
 
   return (
     <>
-      <div style={{
-        position: 'fixed',
-        top: '20px',
-        right: '20px',
-        zIndex: 100,
-        display: 'flex',
-        gap: '10px',
-        flexWrap: 'wrap'
-      }}>
-        <button
-          onClick={() => setIsSearchOpen(true)}
-          style={{
-            background: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #cbd5e1',
-            borderRadius: '10px',
-            padding: '10px 16px',
-            fontWeight: 600,
-            fontSize: '14px',
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}
-        >
-          🔍 ค้นหาใบยืนยัน
-        </button>
-
-        <button
-          onClick={() => setIsCalendarOpen(true)}
-          className="btn btn-primary"
-          style={{
-            width: 'auto',
-            padding: '10px 20px',
-            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
-          }}
-        >
-          🗓️ ดูตารางห้องว่าง
-        </button>
-      </div>
+      <button
+        onClick={() => setIsCalendarOpen(true)}
+        className="btn btn-primary"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          zIndex: 100,
+          width: 'auto',
+          padding: '10px 20px',
+          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+        }}
+      >
+        🗓️ ดูตารางห้องว่าง
+      </button>
 
       <CalendarModal
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
-      />
-
-      <BookingSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
       />
 
       {isTicketOpen && createdBooking && (

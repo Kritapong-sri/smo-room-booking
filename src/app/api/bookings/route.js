@@ -201,12 +201,17 @@ export async function GET(req) {
       where: whereClause,
       select: {
         id: true,
+        bookerName: true,
+        department: true,
+        clubName: true,
         room: true,
         date: true,
         endDate: true,
         startTime: true,
         endTime: true,
+        purpose: true,
         status: true,
+        createdAt: true,
       }
     });
 
