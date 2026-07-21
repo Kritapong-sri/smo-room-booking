@@ -11,10 +11,25 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
   const approveUrl = `${baseUrl}/api/bookings/approve?token=${approvalToken}&action=APPROVED`;
   const rejectUrl = `${baseUrl}/api/bookings/approve?token=${approvalToken}&action=REJECTED`;
 
-  // Calculate duration string for email display
-  const [startHour, startMin] = booking.startTime.split(':').map(Number);
-  const [endHour, endMin] = booking.endTime.split(':').map(Number);
-  const durationHours = ((endHour * 60 + endMin) - (startHour * 60 + startMin)) / 60;
+  // Calculate actual duration across start and end dates
+  const startDateStr = booking.date;
+  const endDateStr = booking.endDate || booking.date;
+  const startDateTime = new Date(`${startDateStr}T${booking.startTime}:00`);
+  const endDateTime = new Date(`${endDateStr}T${booking.endTime}:00`);
+
+  const durationMs = endDateTime.getTime() - startDateTime.getTime();
+  const totalHours = durationMs / (1000 * 60 * 60);
+
+  let durationDisplayStr = '';
+  if (totalHours >= 24) {
+    const days = Math.floor(totalHours / 24);
+    const remHours = Math.round(totalHours % 24);
+    durationDisplayStr = remHours > 0 ? `${days} วัน ${remHours} ชม.` : `${days} วัน`;
+  } else {
+    durationDisplayStr = `${Number(totalHours.toFixed(1))} ชม.`;
+  }
+
+  const isCrossDay = startDateStr !== endDateStr;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -50,7 +65,7 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
         </div>
         <div class="content">
           <div class="alert-badge">
-            ⚠️ มีรายการจองห้องระยะยาว (${durationHours} ชั่วโมง) ซึ่งต้องการการยืนยันจากอุปนายก
+            ⚠️ มีรายการจองห้องระยะยาว (${durationDisplayStr}) ซึ่งต้องการการยืนยันจากอุปนายก
           </div>
 
           <table class="details-table">
@@ -66,14 +81,29 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
               <td class="label">ห้องที่ขอจอง:</td>
               <td class="value"><strong>${booking.room}</strong></td>
             </tr>
-            <tr>
-              <td class="label">วันที่:</td>
-              <td class="value">${booking.date}</td>
-            </tr>
-            <tr>
-              <td class="label">เวลา:</td>
-              <td class="value">${booking.startTime} - ${booking.endTime} น. (${durationHours} ชม.)</td>
-            </tr>
+            ${isCrossDay ? `
+              <tr>
+                <td class="label">วันและเวลาเริ่ม:</td>
+                <td class="value"><strong>${startDateStr}</strong> (เวลา ${booking.startTime} น.)</td>
+              </tr>
+              <tr>
+                <td class="label">วันและเวลาสิ้นสุด:</td>
+                <td class="value"><strong>${endDateStr}</strong> (เวลา ${booking.endTime} น.)</td>
+              </tr>
+              <tr>
+                <td class="label">ระยะเวลารวม:</td>
+                <td class="value"><strong style="color: #2563eb;">${durationDisplayStr}</strong></td>
+              </tr>
+            ` : `
+              <tr>
+                <td class="label">วันที่:</td>
+                <td class="value">${booking.date}</td>
+              </tr>
+              <tr>
+                <td class="label">เวลา:</td>
+                <td class="value">${booking.startTime} - ${booking.endTime} น. (${durationDisplayStr})</td>
+              </tr>
+            `}
             <tr>
               <td class="label">วัตถุประสงค์:</td>
               <td class="value">${booking.purpose}</td>

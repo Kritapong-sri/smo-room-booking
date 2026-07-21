@@ -88,8 +88,8 @@ export async function GET(req) {
     console.error('Approval API Error:', error);
     return renderResponsePage({
       success: false,
-      title: 'เกิดข้อผิดพลาดภายในระบบ',
-      message: 'ไม่สามารถทำรายการได้ในขณะนี้ กรุณาลองใหม่อีกครั้งในภายหลัง',
+      title: 'เกิดข้อผิดพลาดในการทำรายการ',
+      message: `ไม่สามารถอนุมัติได้: ${error?.message || String(error)}`,
     });
   }
 }
@@ -132,34 +132,68 @@ function renderResponsePage({ success, alreadyProcessed, title, message, booking
         <h1 class="title">${title}</h1>
         <p class="message">${message}</p>
 
-        ${booking ? `
-          <div class="details-box">
-            <div class="details-row">
-              <span class="label">ผู้ขอจอง:</span>
-              <span class="value">${booking.bookerName}</span>
+        ${booking ? (() => {
+          const startDateStr = booking.date;
+          const endDateStr = booking.endDate || booking.date;
+          const isCrossDay = startDateStr !== endDateStr;
+          const startDateTime = new Date(`${startDateStr}T${booking.startTime}:00`);
+          const endDateTime = new Date(`${endDateStr}T${booking.endTime}:00`);
+          const durationMs = endDateTime.getTime() - startDateTime.getTime();
+          const totalHours = durationMs / (1000 * 60 * 60);
+
+          let durationDisplayStr = '';
+          if (totalHours >= 24) {
+            const days = Math.floor(totalHours / 24);
+            const remHours = Math.round(totalHours % 24);
+            durationDisplayStr = remHours > 0 ? `${days} วัน ${remHours} ชม.` : `${days} วัน`;
+          } else {
+            durationDisplayStr = `${Number(totalHours.toFixed(1))} ชม.`;
+          }
+
+          return `
+            <div class="details-box">
+              <div class="details-row">
+                <span class="label">ผู้ขอจอง:</span>
+                <span class="value">${booking.bookerName}</span>
+              </div>
+              <div class="details-row">
+                <span class="label">สังกัด:</span>
+                <span class="value">${booking.department}</span>
+              </div>
+              <div class="details-row">
+                <span class="label">ห้อง:</span>
+                <span class="value">${booking.room}</span>
+              </div>
+              ${isCrossDay ? `
+                <div class="details-row">
+                  <span class="label">วันและเวลาเริ่ม:</span>
+                  <span class="value">${startDateStr} (${booking.startTime} น.)</span>
+                </div>
+                <div class="details-row">
+                  <span class="label">วันและเวลาสิ้นสุด:</span>
+                  <span class="value">${endDateStr} (${booking.endTime} น.)</span>
+                </div>
+                <div class="details-row">
+                  <span class="label">ระยะเวลารวม:</span>
+                  <span class="value" style="color: #2563eb;">${durationDisplayStr}</span>
+                </div>
+              ` : `
+                <div class="details-row">
+                  <span class="label">วันที่:</span>
+                  <span class="value">${booking.date}</span>
+                </div>
+                <div class="details-row">
+                  <span class="label">เวลา:</span>
+                  <span class="value">${booking.startTime} - ${booking.endTime} น. (${durationDisplayStr})</span>
+                </div>
+              `}
+              <div class="details-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+                <span class="label">สถานะปัจจุบัน:</span>
+                <span class="badge">${action === 'APPROVED' ? 'APPROVED (อนุมัติ)' : 'REJECTED (ปฏิเสธ)'}</span>
+              </div>
             </div>
-            <div class="details-row">
-              <span class="label">สังกัด:</span>
-              <span class="value">${booking.department}</span>
-            </div>
-            <div class="details-row">
-              <span class="label">ห้อง:</span>
-              <span class="value">${booking.room}</span>
-            </div>
-            <div class="details-row">
-              <span class="label">วันที่:</span>
-              <span class="value">${booking.date}</span>
-            </div>
-            <div class="details-row">
-              <span class="label">เวลา:</span>
-              <span class="value">${booking.startTime} - ${booking.endTime} น.</span>
-            </div>
-            <div class="details-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
-              <span class="label">สถานะปัจจุบัน:</span>
-              <span class="badge">${action === 'APPROVED' ? 'APPROVED (อนุมัติ)' : 'REJECTED (ปฏิเสธ)'}</span>
-            </div>
-          </div>
-        ` : ''}
+          `;
+        })() : ''}
 
         <a href="/" class="btn-home">กลับสู่หน้าหลักระบบจองห้อง</a>
       </div>
