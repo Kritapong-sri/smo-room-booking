@@ -1,6 +1,8 @@
 'use client';
 import { useState, useMemo } from 'react';
 import CalendarModal from './components/CalendarModal';
+import BookingSearchModal from './components/BookingSearchModal';
+import BookingTicketModal from './components/BookingTicketModal';
 
 const DEPARTMENTS = [
   'นิสิตสัมพันธ์', 'เชียร์', 'วิชาการ', 'กีฬา',
@@ -45,6 +47,9 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [createdBooking, setCreatedBooking] = useState(null);
+  const [isTicketOpen, setIsTicketOpen] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -174,6 +179,9 @@ export default function Home() {
       }
 
       setSuccessMessage(result.message);
+      if (result.booking) {
+        setCreatedBooking(result.booking);
+      }
       setStatus('success');
 
     } catch (error) {
@@ -198,30 +206,70 @@ export default function Home() {
     setIsCrossDay(false);
     setStatus('idle');
     setSuccessMessage('');
+    setCreatedBooking(null);
+    setIsTicketOpen(false);
   };
 
   return (
     <>
-      <button
-        onClick={() => setIsCalendarOpen(true)}
-        className="btn btn-primary"
-        style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          zIndex: 100,
-          width: 'auto',
-          padding: '10px 20px',
-          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
-        }}
-      >
-        🗓️ ดูตารางห้องว่าง
-      </button>
+      <div style={{
+        position: 'fixed',
+        top: '20px',
+        right: '20px',
+        zIndex: 100,
+        display: 'flex',
+        gap: '10px',
+        flexWrap: 'wrap'
+      }}>
+        <button
+          onClick={() => setIsSearchOpen(true)}
+          style={{
+            background: '#ffffff',
+            color: '#0f172a',
+            border: '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '10px 16px',
+            fontWeight: 600,
+            fontSize: '14px',
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}
+        >
+          🔍 ค้นหาใบยืนยัน
+        </button>
+
+        <button
+          onClick={() => setIsCalendarOpen(true)}
+          className="btn btn-primary"
+          style={{
+            width: 'auto',
+            padding: '10px 20px',
+            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+          }}
+        >
+          🗓️ ดูตารางห้องว่าง
+        </button>
+      </div>
 
       <CalendarModal
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
       />
+
+      <BookingSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+      />
+
+      {isTicketOpen && createdBooking && (
+        <BookingTicketModal
+          booking={createdBooking}
+          onClose={() => setIsTicketOpen(false)}
+        />
+      )}
 
       <div className="booking-container">
         <div className="booking-card">
@@ -230,12 +278,29 @@ export default function Home() {
             <div className="success-state">
               <div className="success-icon">✓</div>
               <h2 style={{ marginBottom: '8px' }}>จองสำเร็จ!</h2>
-              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
                 {successMessage}<br />ข้อมูลของคุณถูกส่งเข้าระบบเรียบร้อยแล้ว
               </p>
-              <button className="btn btn-primary" onClick={resetForm}>
-                จองห้องเพิ่ม
-              </button>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '300px', margin: '0 auto' }}>
+                {createdBooking && (
+                  <button 
+                    className="btn btn-primary" 
+                    onClick={() => setIsTicketOpen(true)}
+                    style={{ background: '#2563eb' }}
+                  >
+                    🎟️ เปิดดูใบยืนยัน / เซฟรูปสลิป
+                  </button>
+                )}
+
+                <button 
+                  className="btn" 
+                  onClick={resetForm}
+                  style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }}
+                >
+                  จองห้องเพิ่ม
+                </button>
+              </div>
             </div>
           ) : (
             <>
