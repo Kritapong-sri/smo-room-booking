@@ -1,5 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
+import { Calendar, Ticket, CheckCircle2, Clock, ShieldAlert, AlertCircle } from 'lucide-react';
 import CalendarModal from './components/CalendarModal';
 import BookingTicketModal from './components/BookingTicketModal';
 
@@ -90,7 +91,7 @@ export default function Home() {
       return {
         durationHours: 0,
         isValid: false,
-        error: '⚠️ ไม่สามารถจองเวลาย้อนหลังได้ กรุณาเลือกเวลาปัจจุบันหรืออนาคต'
+        error: 'ไม่สามารถจองเวลาย้อนหลังได้ กรุณาเลือกเวลาปัจจุบันหรืออนาคต'
       };
     }
 
@@ -99,7 +100,7 @@ export default function Home() {
       return {
         durationHours: 0,
         isValid: false,
-        error: '⚠️ เวลาสิ้นสุดต้องมาหลังเวลาเริ่มต้น'
+        error: 'เวลาสิ้นสุดต้องมาหลังเวลาเริ่มต้น'
       };
     }
 
@@ -116,7 +117,7 @@ export default function Home() {
       return {
         durationHours: 0,
         isValid: false,
-        error: '⚠️ อยู่นอกเวลาทำการ (จันทร์-ศุกร์ เปิด 06:00-21:00 น. | เสาร์-อาทิตย์ เปิด 06:00-20:00 น.)'
+        error: 'อยู่นอกเวลาทำการ (จันทร์-ศุกร์ เปิด 06:00-21:00 น. | เสาร์-อาทิตย์ เปิด 06:00-20:00 น.)'
       };
     }
 
@@ -220,10 +221,13 @@ export default function Home() {
           zIndex: 100,
           width: 'auto',
           padding: '10px 20px',
-          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
         }}
       >
-        🗓️ ดูตารางห้องว่าง
+        <Calendar size={18} /> ดูตารางห้องว่าง
       </button>
 
       <CalendarModal
@@ -243,7 +247,9 @@ export default function Home() {
 
           {status === 'success' ? (
             <div className="success-state">
-              <div className="success-icon">✓</div>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+                <CheckCircle2 size={56} color="#16a34a" />
+              </div>
               <h2 style={{ marginBottom: '8px' }}>จองสำเร็จ!</h2>
               <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
                 {successMessage}<br />ข้อมูลของคุณถูกส่งเข้าระบบเรียบร้อยแล้ว
@@ -254,9 +260,9 @@ export default function Home() {
                   <button 
                     className="btn btn-primary" 
                     onClick={() => setIsTicketOpen(true)}
-                    style={{ background: '#2563eb' }}
+                    style={{ background: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                   >
-                    🎟️ เปิดดูใบยืนยัน / เซฟรูปสลิป
+                    <Ticket size={18} /> เปิดดูใบยืนยัน / เซฟรูปสลิป
                   </button>
                 )}
 
@@ -275,10 +281,10 @@ export default function Home() {
                 <div
                   className="booking-logo"
                   onClick={() => setIsCalendarOpen(true)}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                   title="คลิกเพื่อดูตารางห้องว่าง"
                 >
-                  📅
+                  <Calendar size={28} color="#2563eb" />
                 </div>
                 <h1>จองห้องกิจกรรม</h1>
                 <p onDoubleClick={() => window.location.href = '/admin'} style={{ cursor: 'default' }}>ระบบจองห้อง สโมสรนักศึกษา</p>
@@ -295,7 +301,7 @@ export default function Home() {
                 color: '#0369A1'
               }}>
                 <div style={{ fontWeight: '600', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  🕒 เวลาเปิดทำการห้องประชุม:
+                  <Clock size={16} color="#0369a1" /> เวลาเปิดทำการห้องประชุม:
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
                   <span>• วันจันทร์ - ศุกร์:</span>
@@ -387,7 +393,7 @@ export default function Home() {
                   }}>
                     <div className="col-span-2" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={{ fontSize: '15px', fontWeight: '700', color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        📅 วันและเวลาที่ต้องการใช้งาน
+                        <Calendar size={18} color="#2563EB" /> วันและเวลาที่ต้องการใช้งาน
                       </span>
                       <label style={{ fontSize: '13px', color: '#2563EB', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600' }}>
                         <input
@@ -461,8 +467,12 @@ export default function Home() {
                         borderRadius: '10px',
                         color: '#DC2626',
                         fontSize: '13px',
-                        fontWeight: '600'
+                        fontWeight: '600',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
                       }}>
+                        <AlertCircle size={16} />
                         {validationInfo.error}
                       </div>
                     )}
@@ -481,12 +491,14 @@ export default function Home() {
                         gap: '4px'
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span>⏱️ <strong>ระยะเวลาจอง: {validationInfo.durationHours} ชั่วโมง</strong></span>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Clock size={16} /> <strong>ระยะเวลาจอง: {validationInfo.durationHours} ชั่วโมง</strong>
+                          </span>
                           <span style={{ fontSize: '12px' }}>({formData.startTime} - {formData.endTime} น.)</span>
                         </div>
                         {validationInfo.durationHours >= 3 && (
-                          <div style={{ fontSize: '12px', fontWeight: '500', marginTop: '2px' }}>
-                            🛡️ รายการนี้จองตั้งแต่ 3 ชม. ขึ้นไป ระบบจะส่ง Gmail ขออนุมัติจากอุปนายกให้อัตโนมัติ
+                          <div style={{ fontSize: '12px', fontWeight: '500', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <ShieldAlert size={16} /> รายการนี้จองตั้งแต่ 3 ชม. ขึ้นไป ระบบจะส่ง Gmail ขออนุมัติจากอุปนายกให้อัตโนมัติ
                           </div>
                         )}
                       </div>

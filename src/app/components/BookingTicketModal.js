@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
+import { Ticket, Download, Copy, Check, CheckCircle2, Clock, XCircle, AlertCircle } from 'lucide-react';
 
 export default function BookingTicketModal({ booking, onClose }) {
   const ticketRef = useRef(null);
@@ -15,7 +16,7 @@ export default function BookingTicketModal({ booking, onClose }) {
   const isRejected = booking.status === 'REJECTED';
 
   const badgeBg = isApproved ? '#16a34a' : isPending ? '#d97706' : '#dc2626';
-  const badgeText = isApproved ? '✅ อนุมัติแล้ว (APPROVED)' : isPending ? '⏳ รออนุมัติ (PENDING)' : '❌ ปฏิเสธการจอง (REJECTED)';
+  const badgeText = isApproved ? 'อนุมัติแล้ว (APPROVED)' : isPending ? 'รออนุมัติ (PENDING)' : 'ปฏิเสธการจอง (REJECTED)';
 
   const startDateStr = booking.date;
   const endDateStr = booking.endDate || booking.date;
@@ -104,7 +105,7 @@ export default function BookingTicketModal({ booking, onClose }) {
           alignItems: 'center'
         }}>
           <span style={{ fontWeight: 600, fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            🎫 ใบยืนยันการจองห้องกิจกรรม
+            <Ticket size={18} /> ใบยืนยันการจองห้องกิจกรรม
           </span>
           <button 
             onClick={onClose}
@@ -285,7 +286,7 @@ export default function BookingTicketModal({ booking, onClose }) {
               gap: '6px'
             }}
           >
-            {downloading ? '⌛ กำลังสร้างรูป...' : '📸 เซฟภาพสลิป'}
+            {downloading ? 'กำลังสร้างรูป...' : <><Download size={16} /> เซฟภาพสลิป</>}
           </button>
 
           <button
@@ -305,7 +306,7 @@ export default function BookingTicketModal({ booking, onClose }) {
               gap: '6px'
             }}
           >
-            {copied ? '✓ คัดลอกแล้ว!' : '📋 คัดลอกลิงก์'}
+            {copied ? <><Check size={16} /> คัดลอกแล้ว!</> : <><Copy size={16} /> คัดลอกลิงก์</>}
           </button>
         </div>
 
