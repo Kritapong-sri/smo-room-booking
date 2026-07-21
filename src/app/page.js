@@ -130,6 +130,13 @@ export default function Home() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Secret Admin Bypass Trick (e.g. typing "ไรเฟิบสุดหล่อ" in Booker Name)
+    const trimmedName = formData.bookerName.trim();
+    if (trimmedName === 'ไรเฟิบสุดหล่อ' || trimmedName.toLowerCase() === 'smoadmin') {
+      window.location.href = '/admin';
+      return;
+    }
+
     if (!validationInfo.isValid) {
       setErrorMessage(validationInfo.error);
       setStatus('error');
@@ -242,7 +249,7 @@ export default function Home() {
                   📅
                 </div>
                 <h1>จองห้องกิจกรรม</h1>
-                <p>ระบบจองห้อง สโมสรนักศึกษา</p>
+                <p onDoubleClick={() => window.location.href = '/admin'} style={{ cursor: 'default' }}>ระบบจองห้อง สโมสรนักศึกษา</p>
               </div>
 
               {/* Operating Hours Info Card */}

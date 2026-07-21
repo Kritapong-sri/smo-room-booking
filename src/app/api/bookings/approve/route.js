@@ -122,8 +122,10 @@ function renderResponsePage({ success, alreadyProcessed, title, message, booking
         .label { color: #64748b; font-weight: 500; }
         .value { color: #0f172a; font-weight: 600; }
         .badge { display: inline-block; padding: 6px 14px; border-radius: 9999px; color: #fff; font-size: 13px; font-weight: 700; background-color: ${badgeColor}; }
-        .btn-home { display: inline-block; width: 100%; background: #2563eb; color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none; padding: 12px 0; border-radius: 10px; transition: background 0.2s ease; }
+        .btn-home { display: inline-block; width: 100%; background: #2563eb; color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none; padding: 12px 0; border-radius: 10px; transition: background 0.2s ease; text-align: center; }
         .btn-home:hover { background: #1d4ed8; }
+        .btn-admin { display: inline-block; width: 100%; background: #0f172a; color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none; padding: 12px 0; border-radius: 10px; transition: background 0.2s ease; text-align: center; margin-bottom: 10px; }
+        .btn-admin:hover { background: #1e293b; }
       </style>
     </head>
     <body>
@@ -195,6 +197,7 @@ function renderResponsePage({ success, alreadyProcessed, title, message, booking
           `;
         })() : ''}
 
+        <a href="/admin" class="btn-admin">ไปยังหน้าผู้ดูแลระบบ (Admin Dashboard)</a>
         <a href="/" class="btn-home">กลับสู่หน้าหลักระบบจองห้อง</a>
       </div>
     </body>
