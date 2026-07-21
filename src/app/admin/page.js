@@ -32,7 +32,7 @@ export default function AdminDashboard() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (password === 'vp1234') { // Simple hardcoded password for now
+    if (password === 'smo69') { // Admin password
       setIsAuthenticated(true);
     } else {
       alert('รหัสผ่านไม่ถูกต้อง');

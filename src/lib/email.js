@@ -5,7 +5,8 @@ import nodemailer from 'nodemailer';
  */
 export async function sendVPApprovalEmail(booking, approvalToken) {
   const vpEmail = process.env.VP_EMAIL || 'vp.smo@gmail.com';
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  const rawBaseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  const baseUrl = rawBaseUrl.replace(/\/+$/, '');
 
   const approveUrl = `${baseUrl}/api/bookings/approve?token=${approvalToken}&action=APPROVED`;
   const rejectUrl = `${baseUrl}/api/bookings/approve?token=${approvalToken}&action=REJECTED`;
@@ -111,13 +112,13 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
     return { success: true, simulated: true };
   }
 
+  const cleanPass = smtpPass.replace(/\s+/g, '');
+
   const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '465'),
-    secure: true, // true for 465, false for other ports
+    service: 'gmail',
     auth: {
       user: smtpUser,
-      pass: smtpPass,
+      pass: cleanPass,
     },
   });
 
@@ -131,10 +132,10 @@ export async function sendVPApprovalEmail(booking, approvalToken) {
       subject: `📌 คำขออนุมัติการจองห้อง ${booking.room} (${booking.date}) - จากคุณ ${booking.bookerName}`,
       html: htmlContent,
     });
-    console.log('[EMAIL SENT] Message ID:', info.messageId);
+    console.log('[EMAIL SUCCESS] Sent to:', recipientList, 'Message ID:', info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error('[EMAIL ERROR] Failed to send email:', error);
-    return { success: false, error };
+    console.error('[EMAIL ERROR] Failed to send email via Gmail SMTP:', error);
+    return { success: false, error: error?.message || String(error) };
   }
 }

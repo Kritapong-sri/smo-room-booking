@@ -133,11 +133,13 @@ export async function POST(req) {
     });
 
     // 8. Trigger VP approval email if >= 3 hours
+    let emailResult = null;
     if (requiresVPApproval && approvalToken) {
       try {
-        await sendVPApprovalEmail(newBooking, approvalToken);
+        emailResult = await sendVPApprovalEmail(newBooking, approvalToken);
+        console.log('[BOOKING ROUTE] Email send result:', emailResult);
       } catch (emailErr) {
-        console.error('Failed to send VP email:', emailErr);
+        console.error('[BOOKING ROUTE] Failed to send VP email:', emailErr);
       }
     }
 
