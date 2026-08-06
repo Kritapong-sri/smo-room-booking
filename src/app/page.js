@@ -3,6 +3,8 @@ import { useState, useMemo } from 'react';
 import { Calendar, Ticket, CheckCircle2, Clock, ShieldAlert, AlertCircle } from 'lucide-react';
 import CalendarModal from './components/CalendarModal';
 import BookingTicketModal from './components/BookingTicketModal';
+import TimeDropdownPicker from './components/TimeDropdownPicker';
+import CustomDatePicker from './components/CustomDatePicker';
 
 const DEPARTMENTS = [
   'นิสิตสัมพันธ์', 'เชียร์', 'วิชาการ', 'กีฬา',
@@ -406,54 +408,39 @@ export default function Home() {
                       </label>
                     </div>
 
-                    <div className="input-group">
-                      <label className="input-label">วันเริ่มต้น (Start Date)</label>
-                      <input
-                        type="date"
-                        name="date"
-                        min={todayStr}
-                        value={formData.date}
-                        onChange={handleChange}
-                        className="input"
-                        required
+                    <div className="col-span-2">
+                      <CustomDatePicker
+                        label={isCrossDay ? "ช่วงวันที่ต้องการใช้งาน (Date Range)" : "วันที่ต้องการใช้งาน (Date)"}
+                        date={formData.date}
+                        endDate={formData.endDate}
+                        isCrossDay={isCrossDay}
+                        minDate={todayStr}
+                        onChangeDate={(newDate, newEndDate) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            date: newDate,
+                            endDate: newEndDate || newDate
+                          }));
+                        }}
                       />
                     </div>
 
-                    <div className="input-group">
-                      <label className="input-label">เวลาเริ่ม (Start Time)</label>
-                      <input
-                        type="time"
+                    <div className="col-span-2">
+                      <TimeDropdownPicker
+                        label="เวลาเริ่ม (Start Time)"
                         name="startTime"
                         value={formData.startTime}
                         onChange={handleChange}
-                        className="input"
                         required
                       />
                     </div>
 
-                    {isCrossDay && (
-                      <div className="input-group">
-                        <label className="input-label">วันสิ้นสุด (End Date)</label>
-                        <input
-                          type="date"
-                          name="endDate"
-                          min={formData.date || todayStr}
-                          value={formData.endDate}
-                          onChange={handleChange}
-                          className="input"
-                          required={isCrossDay}
-                        />
-                      </div>
-                    )}
-
-                    <div className={`input-group ${!isCrossDay ? '' : ''}`}>
-                      <label className="input-label">เวลาสิ้นสุด (End Time)</label>
-                      <input
-                        type="time"
+                    <div className="col-span-2">
+                      <TimeDropdownPicker
+                        label="เวลาสิ้นสุด (End Time)"
                         name="endTime"
                         value={formData.endTime}
                         onChange={handleChange}
-                        className="input"
                         required
                       />
                     </div>
